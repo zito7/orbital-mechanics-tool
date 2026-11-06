@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orbital-mechanics-tool"
+version = "0.1.0"
+description = "Mécanique orbitale : suivi de satellites (TLE/SGP4), transferts de Hohmann, passages au-dessus de Montréal"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["numpy>=1.26", "scipy>=1.11", "sgp4>=2.22"]
+
+[project.optional-dependencies]
+app = ["streamlit>=1.35", "plotly>=5.20", "pandas>=2.0"]
+dev = ["pytest>=8", "ruff>=0.6", "skyfield>=1.48", "orbital-mechanics-tool[app]"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"orbit_tool.data" = ["*.tle"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
