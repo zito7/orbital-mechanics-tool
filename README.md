@@ -64,7 +64,7 @@ La propagation des TLE utilise [`sgp4`](https://pypi.org/project/sgp4/), l'impl�
 - **Bi-elliptique** : trois impulsions en passant par un rayon intermédiaire $r_b$.
 - **Changement de plan** : $\Delta v = 2v\sin(\Delta i/2)$, ou combiné avec la circularisation par la loi des cosinus, $\Delta v = \sqrt{v_1^2 + v_2^2 - 2v_1v_2\cos\Delta i}$.
 
-Un tir plein est depuis une latitude $\varphi$ donne une orbite inclinée de $\varphi$. Pour rejoindre l'orbite géostationnaire, il faut ensuite retirer cette inclinaison. Le faire à l'apogée du transfert, là où la vitesse est la plus faible, coûte depuis Montréal **0,79 km/s de plus** que depuis l'équateur, contre 0,02 km/s depuis Kourou. C'est pourquoi les lancements vers l'orbite géostationnaire partent de bases proches de l'équateur.
+Un tir plein est depuis une latitude $\varphi$ donne une orbite inclinée de $\varphi$. Pour rejoindre l'orbite géostationnaire, il faut ensuite retirer cette inclinaison. Le faire à l'apogée du transfert, là où la vitesse est la plus faible, coûte depuis Montréal **0,79 km/s de plus** que depuis l'équateur, contre 0,01 km/s depuis Kourou. C'est pourquoi les lancements vers l'orbite géostationnaire partent de bases proches de l'équateur.
 
 ### Repères et passages (`frames.py`, `tracking.py`)
 
@@ -86,7 +86,7 @@ Les tests (`pytest`, exécutés à chaque push sur Python 3.11 à 3.13) s'appuie
 - **TLE** : somme de contrôle, date d'époque, rejet des lignes corrompues.
 - **Interface** : l'application est exécutée sans navigateur, avec une panne réseau simulée.
 
-En écrivant ces tests, j'ai trouvé un vrai bug. La recherche de culmination travaillait en date julienne (environ 2,46 millions de jours). La tolérance relative de l'optimiseur, $\sqrt{\varepsilon}\,|x| \approx 0{,}04$ jour, dépassait alors la durée d'un passage, et l'élévation maximale était fausse de 25°. La comparaison avec Skyfield l'a révélé. La correction consiste à optimiser en secondes depuis le lever.
+En écrivant ces tests, j'ai trouvé un vrai bug. La recherche de culmination travaillait en date julienne (environ 2,46 millions de jours). La tolérance relative de l'optimiseur, $\sqrt{\varepsilon}\,|x| \approx 0{,}04$ jour, dépassait alors la durée d'un passage, et l'élévation maximale était fausse de 24°. La comparaison avec Skyfield l'a révélé. La correction consiste à optimiser en secondes depuis le lever.
 
 ## Limites
 
