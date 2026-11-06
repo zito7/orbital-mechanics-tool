@@ -1,6 +1,7 @@
 # Outil de mécanique orbitale
 
 [![CI](https://github.com/zito7/orbital-mechanics-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/zito7/orbital-mechanics-tool/actions/workflows/ci.yml)
+[![Démo Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://orbital-mechanics-tool-5thqh2q8wqzzz3ajuciaem.streamlit.app/)
 
 Mécanique orbitale en Python : suivi de satellites en temps réel à partir des TLE de CelesTrak, prédiction des passages au-dessus de Montréal, et calcul de transferts orbitaux (Hohmann, bi-elliptique, changement de plan). Une interface Streamlit regroupe le tout.
 
@@ -8,7 +9,9 @@ Mécanique orbitale en Python : suivi de satellites en temps réel à partir des
 
 C'est la suite de mon [simulateur de trajectoire de fusée](https://github.com/zito7/rocket-trajectory-sim) : après la trajectoire, l'orbite.
 
-![Passages de l'ISS au-dessus de Montréal](docs/passes.png)
+**▶️ [Essayer la démo en ligne](https://orbital-mechanics-tool-5thqh2q8wqzzz3ajuciaem.streamlit.app/)**
+
+[![Passages de l'ISS au-dessus de Montréal](docs/passes.png)](https://orbital-mechanics-tool-5thqh2q8wqzzz3ajuciaem.streamlit.app/)
 
 ## Démarrage rapide
 
@@ -94,7 +97,8 @@ En écrivant ces tests, j'ai trouvé un vrai bug. La recherche de culmination tr
 - **Repères simplifiés** : UT1 ≈ UTC et mouvement du pôle ignoré. L'erreur qui en résulte, quelques centaines de mètres au sol, est bien plus faible que celle de SGP4.
 - **Visibilité** : les passages sont géométriques. Le calcul ne vérifie pas si le satellite est éclairé par le Soleil pendant que l'observateur est dans la nuit, ce qui est la condition pour le voir à l'œil nu.
 - **Manœuvres impulsionnelles** : les poussées sont supposées instantanées, entre orbites circulaires.
-- **Mode hors ligne** : si CelesTrak est inaccessible, l'application affiche le TLE historique de 2018 à sa date d'époque, avec un avertissement. Les captures ci-dessus ont été faites dans ce mode.
+- **Sources de TLE** : CelesTrak, puis deux sources de secours (TLE API d'ivanstanojevic.me, puis wheretheiss.at pour l'ISS). La source utilisée est affichée dans l'application.
+- **Mode hors ligne** : si aucune source ne répond, l'application affiche le TLE historique de 2018 à sa date d'époque, avec un avertissement. Les captures ci-dessus ont été faites dans ce mode.
 
 ## Feuille de route
 
@@ -102,7 +106,7 @@ En écrivant ces tests, j'ai trouvé un vrai bug. La recherche de culmination tr
 - [ ] Vue 3D de l'orbite
 - [ ] Perturbation J2 : précession du nœud, orbites héliosynchrones
 - [ ] Problème de Lambert et diagrammes de fenêtres de lancement (*porkchop plots*)
-- [ ] Démo en ligne sur Streamlit Community Cloud
+- [x] [Démo en ligne](https://orbital-mechanics-tool-5thqh2q8wqzzz3ajuciaem.streamlit.app/) sur Streamlit Community Cloud
 
 ## Structure
 

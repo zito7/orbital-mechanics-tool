@@ -3,7 +3,7 @@
 from .elements import OrbitalElements, from_state, orbital_period, propagate, to_state
 from .frames import MONTREAL, Observer
 from .maneuvers import Transfer, bielliptic, hohmann, hohmann_with_plane_change
-from .tle import TLE, fetch_tle, parse_tle, sample_tle
+from .tle import TLE, fetch_tle, fetch_tle_any, parse_tle, sample_tle
 from .tracking import Pass, Satellite, find_passes
 
 __all__ = [
@@ -16,6 +16,7 @@ __all__ = [
     "Transfer",
     "bielliptic",
     "fetch_tle",
+    "fetch_tle_any",
     "find_passes",
     "from_state",
     "hohmann",

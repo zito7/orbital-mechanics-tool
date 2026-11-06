@@ -16,7 +16,7 @@ from orbit_tool import (
     Observer,
     Satellite,
     bielliptic,
-    fetch_tle,
+    fetch_tle_any,
     find_passes,
     hohmann,
     hohmann_with_plane_change,
@@ -41,9 +41,15 @@ def local(t: datetime, seconds: bool = True) -> str:
     return f"{JOURS[t.weekday()]} {t.day} {MOIS[t.month - 1]} {hour}"
 
 
-@st.cache_data(ttl=3600, show_spinner="Téléchargement du TLE depuis CelesTrak…")
+@st.cache_data(ttl=1800, show_spinner="Téléchargement du TLE le plus récent…")
 def load_tle(catnr: int):
-    return fetch_tle(catnr)
+    """(TLE, source, None) ou (None, None, erreur). L'échec est aussi mis en cache, pour ne
+    pas refaire attendre chaque interaction pendant que les serveurs ne répondent pas."""
+    try:
+        tle, source = fetch_tle_any(catnr)
+        return tle, source, None
+    except Exception as exc:
+        return None, None, str(exc)
 
 
 st.title("Outil de mécanique orbitale")
@@ -59,14 +65,16 @@ catnr = (st.sidebar.number_input("Numéro NORAD", 1, 999_999, 25544) if choice.s
          else SATELLITES[choice])
 
 now = datetime.now(UTC)
-try:
-    tle = load_tle(int(catnr))
+tle, source, error = load_tle(int(catnr))
+if tle is not None:
     reference_time, live = now, True
-except Exception as exc:  # réseau indisponible, satellite inconnu…
-    tle = sample_tle()
+else:  # réseau indisponible, satellite inconnu…
+    tle, source = sample_tle(), "TLE embarqué (2018)"
     reference_time, live = tle.epoch, False
-    st.warning(f"CelesTrak est inaccessible ({exc}). Affichage d'un TLE historique de l'ISS "
-               f"à sa date d'époque ({tle.epoch:%Y-%m-%d %H:%M} UTC).")
+    st.warning(f"Impossible de télécharger un TLE récent. Affichage d'un TLE historique de "
+               f"l'ISS à sa date d'époque ({tle.epoch:%Y-%m-%d %H:%M} UTC).")
+    with st.expander("Détail de l'erreur"):
+        st.code(error)
 
 sat = Satellite(tle)
 age_days = (reference_time - tle.epoch).total_seconds() / 86_400
@@ -74,7 +82,8 @@ st.sidebar.markdown(
     f"**{tle.name}** · NORAD {tle.catalog_number}  \n"
     f"Époque du TLE : {tle.epoch:%Y-%m-%d %H:%M} UTC ({age_days:.1f} j)  \n"
     f"Inclinaison : {tle.inclination_deg:.2f}° · Période : {tle.period_minutes:.1f} min  \n"
-    f"Excentricité : {tle.eccentricity:.5f}"
+    f"Excentricité : {tle.eccentricity:.5f}  \n"
+    f"Source : {source}"
 )
 if live and age_days > 7:
     st.sidebar.warning("TLE de plus de 7 jours : la précision de SGP4 se dégrade.")

@@ -34,3 +34,54 @@ def test_corrupted_line_is_rejected():
 def test_two_line_format_without_name():
     tles = parse_tle(f"{L1}\n{L2}\n")
     assert tles[0].name == "NORAD 25544"
+
+
+# --- Téléchargement (réseau simulé) -------------------------------------------
+
+def test_parse_json_response():
+    import json
+
+    from orbit_tool.tle import parse_response
+
+    tle = parse_response(json.dumps({"name": "ISS (ZARYA)", "line1": L1, "line2": L2}))
+    assert tle.catalog_number == 25544 and tle.name == "ISS (ZARYA)"
+
+
+def test_fetch_falls_back_to_next_source(monkeypatch):
+    import json
+
+    from orbit_tool import tle as mod
+
+    calls = []
+
+    def fake_download(url, timeout):
+        calls.append(url)
+        if "celestrak" in url:
+            raise TimeoutError("timed out")
+        return json.dumps({"name": "ISS (ZARYA)", "line1": L1, "line2": L2})
+
+    monkeypatch.setattr(mod, "_download", fake_download)
+    tle, source = mod.fetch_tle_any(25544)
+    assert tle.catalog_number == 25544
+    assert "ivanstanojevic" in source
+    assert len(calls) == 2
+
+
+def test_fetch_reports_every_failure(monkeypatch):
+    from orbit_tool import tle as mod
+
+    def boom(url, timeout):
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(mod, "_download", boom)
+    with pytest.raises(TLEError) as err:
+        mod.fetch_tle_any(20580)  # Hubble : wheretheiss.at ne couvre que l'ISS
+    assert "CelesTrak" in str(err.value) and "wheretheiss" not in str(err.value)
+
+
+def test_fetch_rejects_wrong_satellite(monkeypatch):
+    from orbit_tool import tle as mod
+
+    monkeypatch.setattr(mod, "_download", lambda url, timeout: f"ISS\n{L1}\n{L2}")
+    with pytest.raises(TLEError, match="pas 20580"):
+        mod.fetch_tle(20580)

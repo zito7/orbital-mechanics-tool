@@ -18,13 +18,13 @@ def offline(monkeypatch):
     def fail(*_args, **_kwargs):
         raise OSError("réseau indisponible")
 
-    monkeypatch.setattr(orbit_tool, "fetch_tle", fail)
+    monkeypatch.setattr(orbit_tool, "fetch_tle_any", fail)
 
 
 def test_app_runs_offline_with_sample_tle(offline):
     at = AppTest.from_file(APP, default_timeout=60).run()
     assert not at.exception
-    assert "inaccessible" in at.warning[0].value
+    assert "TLE historique" in at.warning[0].value
     assert at.metric[0].label == "Latitude"
     assert len(at.dataframe) >= 2  # passages + transferts
 
