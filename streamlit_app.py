@@ -2,6 +2,14 @@
 
 from __future__ import annotations
 
+# Charge le code du dépôt (src/) plutôt qu'une copie installée : sur Streamlit Cloud,
+# le paquet n'est réinstallé que si requirements.txt change, et une copie périmée
+# provoquerait une ImportError après chaque ajout de fonction.
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+
 import math
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -135,7 +143,7 @@ with track_tab:
                     oceancolor="#dfe9f5")
     fig.update_layout(height=520, margin=dict(l=0, r=0, t=10, b=0),
                       legend=dict(orientation="h", y=-0.05))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.caption(f"Position le {local(reference_time)} (heure de Montréal). "
                "Trace sur 1,5 orbite. Rafraîchir la page pour mettre à jour.")
 
@@ -161,7 +169,7 @@ with track_tab:
     view.update_layout(height=520, margin=dict(l=0, r=0, t=10, b=0),
                        scene=dict(xaxis=axis, yaxis=axis, zaxis=axis, aspectmode="cube"),
                        legend=dict(orientation="h", y=0))
-    st.plotly_chart(view, use_container_width=True)
+    st.plotly_chart(view, width="stretch")
 
 # --- Passages -----------------------------------------------------------------
 
@@ -191,7 +199,7 @@ with pass_tab:
                                    f"{local(p.visible_until, False)[-5:]}" if p.visible else "—"),
         } for p in passes])
         left, right = st.columns([3, 2])
-        left.dataframe(df, hide_index=True, use_container_width=True)
+        left.dataframe(df, hide_index=True, width="stretch")
 
         best = max(passes, key=lambda p: (p.visible, p.max_elevation))
         jd_p = np.linspace(julian_date(best.rise), julian_date(best.set), 120)
@@ -211,7 +219,7 @@ with pass_tab:
                                         tickvals=[0, 90, 180, 270],
                                         ticktext=["N", "E", "S", "O"])),
             height=420, margin=dict(t=60, b=30, l=40, r=40), showlegend=False)
-        right.plotly_chart(sky, use_container_width=True)
+        right.plotly_chart(sky, width="stretch")
         st.caption("Ciel vu par l'observateur : centre = zénith, bord = horizon. ✨ = portion "
                    "du passage où le satellite est éclairé par le Soleil (ombre de la Terre "
                    "cylindrique) alors que le Soleil est à plus de 6° sous l'horizon.")
@@ -243,7 +251,7 @@ with transfer_tab:
         "transfert": t.name, "hypothèse": note, "Δv total [km/s]": round(t.total_dv, 3),
         "impulsions [km/s]": " + ".join(f"{b:.3f}" for b in t.burns),
         "durée [h]": round(t.time_of_flight / 3600, 2),
-    } for t, note in rows]), hide_index=True, use_container_width=True)
+    } for t, note in rows]), hide_index=True, width="stretch")
 
     left, right = st.columns(2)
     th = np.linspace(0, 2 * math.pi, 361)
@@ -262,7 +270,7 @@ with transfer_tab:
     orb.update_layout(title="Transfert de Hohmann (vue du pôle)", height=460,
                       xaxis=dict(scaleanchor="y", title="km"), yaxis=dict(title="km"),
                       margin=dict(t=50, b=30), legend=dict(orientation="h", y=-0.15))
-    left.plotly_chart(orb, use_container_width=True)
+    left.plotly_chart(orb, width="stretch")
 
     costs = {s: hohmann_with_plane_change(r1, r2, math.radians(lat)).total_dv
              for s, lat in SITES.items()}
@@ -271,7 +279,7 @@ with transfer_tab:
                            text=[f"{v:.2f}" for v in costs.values()], textposition="outside"))
     bar.update_layout(title="Δv selon le pas de tir (orbite d'arrivée équatoriale)",
                       yaxis_title="Δv total [km/s]", height=460, margin=dict(t=50, b=30))
-    right.plotly_chart(bar, use_container_width=True)
+    right.plotly_chart(bar, width="stretch")
     extra = costs[site] - costs["Équateur"]
     st.caption(f"Depuis {site}, rejoindre une orbite équatoriale coûte {extra:.2f} km/s de plus "
                "qu'un tir depuis l'équateur. C'est pourquoi les lancements vers l'orbite "
@@ -316,7 +324,7 @@ with j2_tab:
     fig_j2.update_layout(title="Précession du nœud selon l'inclinaison (orbite circulaire)",
                          xaxis_title="Inclinaison [°]", yaxis_title="Ω̇ [°/jour]", height=430,
                          margin=dict(t=50, b=40))
-    st.plotly_chart(fig_j2, use_container_width=True)
+    st.plotly_chart(fig_j2, width="stretch")
     st.caption(f"Sous 90°, le nœud recule vers l'ouest ; au-delà (orbites rétrogrades), il "
                f"avance vers l'est. À l'inclinaison critique ({CRITICAL_INCLINATION_DEG:.2f}°, "
                "orbites Molniya), le périgée reste fixe. Les satellites d'observation comme "

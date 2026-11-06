@@ -12,7 +12,7 @@ license = "MIT"
 dependencies = ["numpy>=1.26", "scipy>=1.11", "sgp4>=2.22"]
 
 [project.optional-dependencies]
-app = ["streamlit>=1.35", "plotly>=5.20", "pandas>=2.0"]
+app = ["streamlit>=1.50", "plotly>=5.20", "pandas>=2.0"]
 dev = ["pytest>=8", "ruff>=0.6", "skyfield>=1.48", "orbital-mechanics-tool[app]"]
 
 [tool.setuptools.packages.find]
@@ -31,3 +31,6 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"streamlit_app.py" = ["E402"]  # sys.path doit être modifié avant les imports
