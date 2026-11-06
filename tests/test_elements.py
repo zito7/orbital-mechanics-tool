@@ -44,7 +44,7 @@ def test_kepler_equation(e):
 
 @pytest.mark.parametrize("el", CASES)
 def test_kepler_propagation_matches_numerical_integration(el):
-    """Propagation analytique (Kepler) vs intégration numérique de r̈ = −μ r / r³."""
+    """Propagation analytique (Kepler) vs intégration numérique de r̈ = -μ r / r³."""
     r0, v0 = to_state(el)
     dt = 0.37 * el.period
 

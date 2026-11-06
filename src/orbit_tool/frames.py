@@ -1,6 +1,6 @@
-"""Temps et changements de repère : TEME → terrestre (ECEF) → géodésique / topocentrique.
+"""Temps et changements de repère : TEME -> terrestre (ECEF) -> géodésique / topocentrique.
 
-Simplifications : UT1 ≈ UTC (écart < 0,9 s) et mouvement du pôle négligé. L'erreur
+Simplifications : UT1 ~ UTC (écart < 0,9 s) et mouvement du pôle négligé. L'erreur
 qui en résulte sur la position au sol est de l'ordre de quelques centaines de mètres.
 """
 
@@ -38,7 +38,7 @@ def gmst(jd: np.ndarray | float) -> np.ndarray:
 
 
 def teme_to_ecef(r_teme: np.ndarray, jd: np.ndarray | float) -> np.ndarray:
-    """Rotation de −GMST autour de l'axe z. r_teme : (N, 3) ou (3,)."""
+    """Rotation de -GMST autour de l'axe z. r_teme : (N, 3) ou (3,)."""
     r = np.atleast_2d(r_teme)
     th = np.broadcast_to(gmst(jd), (r.shape[0],))
     c, s = np.cos(th), np.sin(th)
@@ -47,7 +47,7 @@ def teme_to_ecef(r_teme: np.ndarray, jd: np.ndarray | float) -> np.ndarray:
 
 
 def ecef_to_geodetic(r_ecef: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """ECEF [km] → latitude, longitude [°] et altitude [km] sur l'ellipsoïde WGS-84."""
+    """ECEF [km] -> latitude, longitude [°] et altitude [km] sur l'ellipsoïde WGS-84."""
     r = np.atleast_2d(r_ecef)
     x, y, z = r[:, 0], r[:, 1], r[:, 2]
     lon = np.arctan2(y, x)

@@ -41,7 +41,7 @@ from orbit_tool.perturbations import (
 )
 from orbit_tool.tle import SATELLITES
 
-st.set_page_config(page_title="Mécanique orbitale", page_icon="🛰️", layout="wide")
+st.set_page_config(page_title="Mécanique orbitale", layout="wide")
 BLUE, ORANGE, GRAY = "#2a6fdb", "#e8833a", "#8a8a8a"
 LOCAL_TZ = ZoneInfo("America/Toronto")  # fuseau de Montréal
 JOURS = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
@@ -56,7 +56,7 @@ def local(t: datetime, seconds: bool = True) -> str:
     return f"{JOURS[t.weekday()]} {t.day} {MOIS[t.month - 1]} {hour}"
 
 
-@st.cache_data(ttl=1800, show_spinner="Téléchargement du TLE le plus récent…")
+@st.cache_data(ttl=1800, show_spinner="Téléchargement du TLE le plus récent...")
 def load_tle(catnr: int):
     """(TLE, source, None) ou (None, None, erreur). L'échec est aussi mis en cache, pour ne
     pas refaire attendre chaque interaction pendant que les serveurs ne répondent pas."""
@@ -74,7 +74,7 @@ st.caption("Où est l'ISS en ce moment, et quand passera-t-elle au-dessus de Mon
 
 # --- Satellite ----------------------------------------------------------------
 
-st.sidebar.header("🛰️ Satellite")
+st.sidebar.header("Satellite")
 choice = st.sidebar.selectbox("Satellite", [*SATELLITES, "Autre (numéro NORAD)"])
 catnr = (st.sidebar.number_input("Numéro NORAD", 1, 999_999, 25544) if choice.startswith("Autre")
          else SATELLITES[choice])
@@ -83,7 +83,7 @@ now = datetime.now(UTC)
 tle, source, error = load_tle(int(catnr))
 if tle is not None:
     reference_time, live = now, True
-else:  # réseau indisponible, satellite inconnu…
+else:  # réseau indisponible, satellite inconnu...
     tle, source = sample_tle(), "TLE embarqué (2018)"
     reference_time, live = tle.epoch, False
     st.warning(f"Impossible de télécharger un TLE récent. Affichage d'un TLE historique de "
@@ -94,9 +94,9 @@ else:  # réseau indisponible, satellite inconnu…
 sat = Satellite(tle)
 age_days = (reference_time - tle.epoch).total_seconds() / 86_400
 st.sidebar.markdown(
-    f"**{tle.name}** · NORAD {tle.catalog_number}  \n"
+    f"**{tle.name}**, NORAD {tle.catalog_number}  \n"
     f"Époque du TLE : {tle.epoch:%Y-%m-%d %H:%M} UTC ({age_days:.1f} j)  \n"
-    f"Inclinaison : {tle.inclination_deg:.2f}° · Période : {tle.period_minutes:.1f} min  \n"
+    f"Inclinaison : {tle.inclination_deg:.2f}°, Période : {tle.period_minutes:.1f} min  \n"
     f"Excentricité : {tle.eccentricity:.5f}  \n"
     f"Source : {source}"
 )
@@ -104,7 +104,7 @@ if live and age_days > 7:
     st.sidebar.warning("TLE de plus de 7 jours : la précision de SGP4 se dégrade.")
 
 track_tab, pass_tab, transfer_tab, j2_tab = st.tabs(
-    ["🌍 Suivi en direct", "📍 Passages", "🚀 Transferts orbitaux", "🌐 Perturbation J2"])
+    ["Suivi en direct", "Passages", "Transferts orbitaux", "Perturbation J2"])
 
 # --- Suivi --------------------------------------------------------------------
 
@@ -194,9 +194,9 @@ with pass_tab:
             "lever (heure de Montréal)": local(p.rise),
             "élévation max [°]": round(p.max_elevation, 1),
             "durée": f"{int(p.duration_s // 60)} min {int(p.duration_s % 60):02d} s",
-            "azimut lever → coucher [°]": f"{p.rise_azimuth:.0f} → {p.set_azimuth:.0f}",
-            "visible à l'œil nu": (f"✨ {local(p.visible_from, False)[-5:]} – "
-                                   f"{local(p.visible_until, False)[-5:]}" if p.visible else "—"),
+            "azimut lever -> coucher [°]": f"{p.rise_azimuth:.0f} -> {p.set_azimuth:.0f}",
+            "visible à l'œil nu": (f"oui, de {local(p.visible_from, False)[-5:]} à "
+                                   f"{local(p.visible_until, False)[-5:]}" if p.visible else "-"),
         } for p in passes])
         left, right = st.columns([3, 2])
         left.dataframe(df, hide_index=True, width="stretch")
@@ -211,8 +211,7 @@ with pass_tab:
                                       textposition="top center", showlegend=False))
         sky.update_layout(
             title=f"{'Meilleur passage visible' if best.visible else 'Meilleur passage'} : "
-                  f"{best.max_elevation:.0f}°, "
-                  f"{local(best.rise, seconds=False)}",
+                  f"{best.max_elevation:.0f}°, "f"{local(best.rise, seconds=False)}",
             polar=dict(radialaxis=dict(range=[0, 90], tickvals=[0, 30, 60, 90],
                                        ticktext=["90°", "60°", "30°", "0°"]),
                        angularaxis=dict(rotation=90, direction="clockwise",
@@ -220,9 +219,9 @@ with pass_tab:
                                         ticktext=["N", "E", "S", "O"])),
             height=420, margin=dict(t=60, b=30, l=40, r=40), showlegend=False)
         right.plotly_chart(sky, width="stretch")
-        st.caption("Ciel vu par l'observateur : centre = zénith, bord = horizon. ✨ = portion "
-                   "du passage où le satellite est éclairé par le Soleil (ombre de la Terre "
-                   "cylindrique) alors que le Soleil est à plus de 6° sous l'horizon.")
+        st.caption("Le ciel vu par l'observateur : le centre est le zénith, le bord est "
+                   "l'horizon. La colonne « visible » donne le moment où le satellite est au "
+                   "soleil alors que le Soleil est à plus de 6° sous l'horizon chez vous.")
 
 # --- Transferts ---------------------------------------------------------------
 

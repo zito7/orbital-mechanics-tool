@@ -38,9 +38,9 @@ def hohmann(r1: float, r2: float, mu: float = MU_EARTH) -> Transfer:
 
 
 def bielliptic(r1: float, r2: float, rb: float, mu: float = MU_EARTH) -> Transfer:
-    """Transfert bi-elliptique : montée jusqu'à rb, puis descente vers r2 (rb ≥ max(r1, r2))."""
+    """Transfert bi-elliptique : montée jusqu'à rb, puis descente vers r2 (rb >= max(r1, r2))."""
     if rb < max(r1, r2):
-        raise ValueError("le rayon intermédiaire rb doit être ≥ max(r1, r2)")
+        raise ValueError("le rayon intermédiaire rb doit être >= max(r1, r2)")
     a1, a2 = (r1 + rb) / 2, (r2 + rb) / 2
     dv1 = abs(vis_viva(r1, a1, mu) - circular_speed(r1, mu))
     dv2 = abs(vis_viva(rb, a2, mu) - vis_viva(rb, a1, mu))
@@ -63,7 +63,7 @@ def hohmann_with_plane_change(r1: float, r2: float, delta_i: float,
                               mu: float = MU_EARTH) -> Transfer:
     """Hohmann avec tout le changement de plan à l'apogée, là où la vitesse est la plus faible.
 
-    Cas typique : orbite de parking inclinée à la latitude du pas de tir → orbite géostationnaire.
+    Cas typique : orbite de parking inclinée à la latitude du pas de tir -> orbite géostationnaire.
     """
     a_t = (r1 + r2) / 2
     dv1 = abs(vis_viva(r1, a_t, mu) - circular_speed(r1, mu))

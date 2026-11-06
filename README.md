@@ -86,7 +86,7 @@ Les autres vérifications :
 
 - ma propagation par Kepler colle à une intégration numérique à moins d'un mètre près, y compris pour une orbite Molniya très allongée ;
 - le transfert de Hohmann vers l'orbite géostationnaire donne bien 3,89 km/s en 5,3 h, et le bi-elliptique ne devient avantageux qu'au-delà du rapport de rayons classique de 11,94 ;
-- pour l'ISS, la dérive du plan de l'orbite que mesure SGP4 (−4,987° par jour) colle à ma formule (−4,985° par jour) ;
+- pour l'ISS, la dérive du plan de l'orbite que mesure SGP4 (-4,987° par jour) colle à ma formule (-4,985° par jour) ;
 - je retrouve à 0,03° près l'inclinaison de Landsat 8 et de Sentinel-2, deux satellites héliosynchrones ;
 - la position du Soleil tombe juste à l'équinoxe et au solstice de 2024.
 
@@ -104,14 +104,14 @@ Pour la suite, j'aimerais résoudre le problème de Lambert et tracer des diagra
 
 ```
 src/orbit_tool/
-├── elements.py       # éléments orbitaux, Kepler
-├── maneuvers.py      # Hohmann, bi-elliptique, changement de plan
-├── tle.py            # lecture et téléchargement des TLE
-├── frames.py         # repères, géodésie, azimut et élévation
-├── tracking.py       # SGP4, trace au sol, passages
-├── sun.py            # Soleil et ombre de la Terre
-├── perturbations.py  # effet J2
-└── data/             # un vrai TLE de l'ISS pour les tests
+  elements.py       # éléments orbitaux, Kepler
+  maneuvers.py      # Hohmann, bi-elliptique, changement de plan
+  tle.py            # lecture et téléchargement des TLE
+  frames.py         # repères, géodésie, azimut et élévation
+  tracking.py       # SGP4, trace au sol, passages
+  sun.py            # Soleil et ombre de la Terre
+  perturbations.py  # effet J2
+  data/             # un vrai TLE de l'ISS pour les tests
 streamlit_app.py
 tests/
 ```

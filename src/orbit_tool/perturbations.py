@@ -2,11 +2,11 @@
 
 L'excès de masse à l'équateur fait tourner le plan de l'orbite autour de l'axe
 polaire (précession du nœud ascendant) et tourner l'ellipse dans son plan
-(rotation du périgée). Taux moyens au premier ordre en J2, avec p = a(1 − e²) :
+(rotation du périgée). Taux moyens au premier ordre en J2, avec p = a(1 - e²) :
 
-    dΩ/dt = −(3/2) n J2 (R/p)² cos i
-    dω/dt = (3/4) n J2 (R/p)² (5 cos² i − 1)
-    dM/dt = n [1 + (3/4) J2 (R/p)² √(1 − e²) (3 cos² i − 1)]
+    dΩ/dt = -(3/2) n J2 (R/p)² cos i
+    dω/dt = (3/4) n J2 (R/p)² (5 cos² i - 1)
+    dM/dt = n [1 + (3/4) J2 (R/p)² √(1 - e²) (3 cos² i - 1)]
 """
 
 from __future__ import annotations

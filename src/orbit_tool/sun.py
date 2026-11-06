@@ -16,7 +16,7 @@ AU_KM = 149_597_870.7
 
 
 def sun_position(jd: np.ndarray | float) -> np.ndarray:
-    """Vecteur Terre → Soleil [km] dans un repère équatorial inertiel (≈ TEME), forme (N, 3)."""
+    """Vecteur Terre -> Soleil [km] dans un repère équatorial inertiel (~ TEME), forme (N, 3)."""
     T = (np.atleast_1d(np.asarray(jd, float)) - JD_J2000) / 36_525.0
     mean_lon = np.radians(280.460 + 36_000.771 * T)
     M = np.radians(357.5291092 + 35_999.05034 * T)  # anomalie moyenne

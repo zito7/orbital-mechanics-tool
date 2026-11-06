@@ -149,6 +149,6 @@ def fetch_tle_any(catnr: int, timeout: float = 10.0) -> tuple[TLE, str]:
             continue
         try:
             return fetch_tle(catnr, timeout=timeout, url=url), name
-        except Exception as exc:  # réseau, HTTP, format…
+        except Exception as exc:  # réseau, HTTP, format...
             errors.append(f"{name} : {exc}")
-    raise TLEError("aucune source de TLE n'a répondu — " + " ; ".join(errors))
+    raise TLEError("aucune source de TLE n'a répondu. " + " ; ".join(errors))

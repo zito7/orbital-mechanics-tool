@@ -49,7 +49,7 @@ def test_cylindrical_shadow():
 def test_sun_is_up_at_noon_and_down_at_midnight_in_montreal():
     noon = julian_date(datetime(2024, 6, 21, 17, 0, tzinfo=UTC))  # ~13 h à Montréal
     midnight = julian_date(datetime(2024, 6, 22, 4, 30, tzinfo=UTC))
-    assert sun_elevation(MONTREAL, noon)[0] > 60  # 90 − 45,5 + 23,4 ≈ 68°
+    assert sun_elevation(MONTREAL, noon)[0] > 60  # 90 - 45,5 + 23,4 ~ 68°
     assert sun_elevation(MONTREAL, midnight)[0] < -15
 
 

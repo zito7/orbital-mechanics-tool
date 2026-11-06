@@ -108,7 +108,7 @@ def find_passes(sat: Satellite, observer: Observer, start: datetime, hours: floa
         if js is None:
             break
         # recherche en secondes depuis le lever : en date julienne (~2,46e6), la tolérance
-        # relative de l'optimiseur (√ε·|x| ≈ 0,04 jour) dépasserait la durée du passage
+        # relative de l'optimiseur (√ε*|x| ~ 0,04 jour) dépasserait la durée du passage
         res = minimize_scalar(lambda s, j0=jr: -sat.elevation(observer, j0 + s / 86_400.0)[0],
                               bounds=(0.0, (js - jr) * 86_400.0), method="bounded",
                               options={"xatol": 0.1})

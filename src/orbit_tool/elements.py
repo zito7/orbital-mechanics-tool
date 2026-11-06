@@ -1,7 +1,7 @@
 """Éléments orbitaux classiques, conversions avec les vecteurs d'état, propagation képlérienne.
 
 Convention : angles en radians, distances en km, vitesses en km/s.
-Orbites elliptiques uniquement (0 ≤ e < 1).
+Orbites elliptiques uniquement (0 <= e < 1).
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ class OrbitalElements:
 
     def __post_init__(self) -> None:
         if self.a <= 0 or not 0 <= self.e < 1:
-            raise ValueError("seules les orbites elliptiques (a > 0, 0 ≤ e < 1) sont gérées")
+            raise ValueError("seules les orbites elliptiques (a > 0, 0 <= e < 1) sont gérées")
 
     @property
     def period(self) -> float:
@@ -48,12 +48,12 @@ def orbital_period(a: float, mu: float = MU_EARTH) -> float:
 
 
 def vis_viva(r: float, a: float, mu: float = MU_EARTH) -> float:
-    """Vitesse sur une orbite de demi-grand axe a, à la distance r : v² = μ (2/r − 1/a)."""
+    """Vitesse sur une orbite de demi-grand axe a, à la distance r : v² = μ (2/r - 1/a)."""
     return math.sqrt(mu * (2 / r - 1 / a))
 
 
 def from_state(r: np.ndarray, v: np.ndarray, mu: float = MU_EARTH) -> OrbitalElements:
-    """Vecteurs position/vitesse (repère inertiel) → éléments orbitaux."""
+    """Vecteurs position/vitesse (repère inertiel) -> éléments orbitaux."""
     r, v = np.asarray(r, float), np.asarray(v, float)
     rn, vn = np.linalg.norm(r), np.linalg.norm(v)
     h = np.cross(r, v)
@@ -101,7 +101,7 @@ def _rotation_perifocal_to_inertial(i: float, raan: float, argp: float) -> np.nd
 
 
 def to_state(el: OrbitalElements, mu: float = MU_EARTH) -> tuple[np.ndarray, np.ndarray]:
-    """Éléments orbitaux → vecteurs position/vitesse (repère inertiel)."""
+    """Éléments orbitaux -> vecteurs position/vitesse (repère inertiel)."""
     p = el.a * (1 - el.e**2)
     r_pf = p / (1 + el.e * math.cos(el.nu)) * np.array([math.cos(el.nu), math.sin(el.nu), 0.0])
     v_pf = math.sqrt(mu / p) * np.array([-math.sin(el.nu), el.e + math.cos(el.nu), 0.0])
@@ -110,7 +110,7 @@ def to_state(el: OrbitalElements, mu: float = MU_EARTH) -> tuple[np.ndarray, np.
 
 
 def solve_kepler(M: float, e: float, tol: float = 1e-13) -> float:
-    """Résout M = E − e sin E par la méthode de Newton ; retourne l'anomalie excentrique E."""
+    """Résout M = E - e sin E par la méthode de Newton ; retourne l'anomalie excentrique E."""
     M = M % (2 * math.pi)
     E = M if e < 0.8 else math.pi
     for _ in range(50):
@@ -132,7 +132,7 @@ def mean_to_true(M: float, e: float) -> float:
 
 
 def propagate(el: OrbitalElements, dt: float, mu: float = MU_EARTH) -> OrbitalElements:
-    """Propagation à deux corps : seule l'anomalie change, M(t) = M₀ + n·Δt."""
+    """Propagation à deux corps : seule l'anomalie change, M(t) = M₀ + n*Δt."""
     n = math.sqrt(mu / el.a**3)
     M = true_to_mean(el.nu, el.e) + n * dt
     nu = mean_to_true(M, el.e) % (2 * math.pi)
