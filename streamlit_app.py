@@ -68,9 +68,9 @@ def load_tle(catnr: int):
 
 
 st.title("Outil de mécanique orbitale")
-st.caption("Suivi de satellites à partir des TLE de CelesTrak (SGP4) · passages au-dessus de "
-           "Montréal · transferts orbitaux — [code source]"
-           "(https://github.com/zito7/orbital-mechanics-tool)")
+st.caption("Où est l'ISS en ce moment, et quand passera-t-elle au-dessus de Montréal? "
+           "Les orbites viennent de CelesTrak. Le [code est sur GitHub]"
+           "(https://github.com/zito7/orbital-mechanics-tool).")
 
 # --- Satellite ----------------------------------------------------------------
 
@@ -282,7 +282,7 @@ with transfer_tab:
     right.plotly_chart(bar, width="stretch")
     extra = costs[site] - costs["Équateur"]
     st.caption(f"Depuis {site}, rejoindre une orbite équatoriale coûte {extra:.2f} km/s de plus "
-               "qu'un tir depuis l'équateur. C'est pourquoi les lancements vers l'orbite "
+               "qu'un tir depuis l'équateur. Voilà pourquoi les lancements vers l'orbite "
                "géostationnaire partent de bases proches de l'équateur comme Kourou.")
 
 # --- Perturbation J2 ----------------------------------------------------------
