@@ -55,10 +55,30 @@ class Pass:
     max_elevation: float  # °
     rise_azimuth: float  # °
     set_azimuth: float  # °
+    visible: bool = False  # satellite éclairé pendant que l'observateur est dans la nuit
+    visible_from: datetime | None = None  # début de la portion visible
+    visible_until: datetime | None = None
 
     @property
     def duration_s(self) -> float:
         return (self.set - self.rise).total_seconds()
+
+
+DARKNESS_SUN_ELEVATION = -6.0  # ° : fin du crépuscule civil, le ciel est assez sombre
+
+
+def visibility(sat: Satellite, observer: Observer, jd_rise: float, jd_set: float,
+               samples: int = 60) -> tuple[bool, datetime | None, datetime | None]:
+    """Portion du passage où le satellite est éclairé et l'observateur dans la nuit."""
+    from .sun import is_sunlit, sun_elevation, sun_position
+
+    jd = np.linspace(jd_rise, jd_set, samples)
+    ok = (is_sunlit(sat.teme(jd)[0], sun_position(jd))
+          & (sun_elevation(observer, jd) < DARKNESS_SUN_ELEVATION))
+    if not ok.any():
+        return False, None, None
+    idx = np.flatnonzero(ok)
+    return True, to_datetime(jd[idx[0]]), to_datetime(jd[idx[-1]])
 
 
 def find_passes(sat: Satellite, observer: Observer, start: datetime, hours: float = 24.0,
@@ -95,5 +115,6 @@ def find_passes(sat: Satellite, observer: Observer, start: datetime, hours: floa
         jc = jr + float(res.x) / 86_400.0
         az, _, _ = observer.look_angles(sat.ecef(np.array([jr, js])))
         passes.append(Pass(to_datetime(jr), to_datetime(jc), to_datetime(js),
-                           float(-res.fun), float(az[0]), float(az[1])))
+                           float(-res.fun), float(az[0]), float(az[1]),
+                           *visibility(sat, observer, jr, js)))
     return passes

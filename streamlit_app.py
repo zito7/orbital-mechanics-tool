@@ -24,6 +24,13 @@ from orbit_tool import (
 )
 from orbit_tool.constants import R_EARTH, R_GEO
 from orbit_tool.frames import julian_date
+from orbit_tool.perturbations import (
+    CRITICAL_INCLINATION_DEG,
+    argp_rate,
+    per_day_deg,
+    raan_rate,
+    sun_synchronous_inclination,
+)
 from orbit_tool.tle import SATELLITES
 
 st.set_page_config(page_title="Mécanique orbitale", page_icon="🛰️", layout="wide")
@@ -88,8 +95,8 @@ st.sidebar.markdown(
 if live and age_days > 7:
     st.sidebar.warning("TLE de plus de 7 jours : la précision de SGP4 se dégrade.")
 
-track_tab, pass_tab, transfer_tab = st.tabs(
-    ["🌍 Suivi en direct", "📍 Passages", "🚀 Transferts orbitaux"])
+track_tab, pass_tab, transfer_tab, j2_tab = st.tabs(
+    ["🌍 Suivi en direct", "📍 Passages", "🚀 Transferts orbitaux", "🌐 Perturbation J2"])
 
 # --- Suivi --------------------------------------------------------------------
 
@@ -132,6 +139,30 @@ with track_tab:
     st.caption(f"Position le {local(reference_time)} (heure de Montréal). "
                "Trace sur 1,5 orbite. Rafraîchir la page pour mettre à jour.")
 
+    # Vue 3D dans le repère inertiel : l'orbite est une ellipse fixe, la Terre tourne dessous
+    st.subheader("Orbite en 3D (repère inertiel)")
+    jd_orbit = jd_now + np.linspace(0, period, 241) / 1440.0
+    r_orbit = sat.teme(jd_orbit)[0]
+    u, v = np.meshgrid(np.linspace(0, 2 * np.pi, 60), np.linspace(0, np.pi, 30))
+    earth = go.Surface(x=R_EARTH * np.cos(u) * np.sin(v), y=R_EARTH * np.sin(u) * np.sin(v),
+                       z=R_EARTH * np.cos(v), colorscale=[[0, "#9db4d3"], [1, "#dfe9f5"]],
+                       showscale=False, opacity=0.9, hoverinfo="skip", name="Terre")
+    view = go.Figure([
+        earth,
+        go.Scatter3d(x=r_orbit[:, 0], y=r_orbit[:, 1], z=r_orbit[:, 2], mode="lines",
+                     line=dict(color=BLUE, width=5), name="orbite (1 période)"),
+        go.Scatter3d(x=[r_orbit[0, 0]], y=[r_orbit[0, 1]], z=[r_orbit[0, 2]],
+                     mode="markers", marker=dict(size=6, color=ORANGE), name=tle.name),
+        go.Scatter3d(x=[0, 0], y=[0, 0], z=[-1.3 * R_EARTH, 1.3 * R_EARTH], mode="lines",
+                     line=dict(color=GRAY, width=3, dash="dash"), name="axe des pôles"),
+    ])
+    span = 1.15 * float(np.abs(r_orbit).max())
+    axis = dict(range=[-span, span], title="km", showbackground=False)
+    view.update_layout(height=520, margin=dict(l=0, r=0, t=10, b=0),
+                       scene=dict(xaxis=axis, yaxis=axis, zaxis=axis, aspectmode="cube"),
+                       legend=dict(orientation="h", y=0))
+    st.plotly_chart(view, use_container_width=True)
+
 # --- Passages -----------------------------------------------------------------
 
 with pass_tab:
@@ -143,6 +174,11 @@ with pass_tab:
     observer = Observer("observateur", obs_lat, obs_lon, MONTREAL.alt_km)
 
     passes = find_passes(sat, observer, reference_time, hours=hours, min_elevation=min_el)
+    only_visible = st.toggle("Seulement les passages visibles à l'œil nu", key="only_visible",
+                             help="Satellite éclairé par le Soleil pendant que le Soleil est à "
+                                  "plus de 6° sous l'horizon de l'observateur.")
+    if only_visible:
+        passes = [p for p in passes if p.visible]
     if not passes:
         st.info("Aucun passage dans cette fenêtre.")
     else:
@@ -151,11 +187,13 @@ with pass_tab:
             "élévation max [°]": round(p.max_elevation, 1),
             "durée": f"{int(p.duration_s // 60)} min {int(p.duration_s % 60):02d} s",
             "azimut lever → coucher [°]": f"{p.rise_azimuth:.0f} → {p.set_azimuth:.0f}",
+            "visible à l'œil nu": (f"✨ {local(p.visible_from, False)[-5:]} – "
+                                   f"{local(p.visible_until, False)[-5:]}" if p.visible else "—"),
         } for p in passes])
         left, right = st.columns([3, 2])
         left.dataframe(df, hide_index=True, use_container_width=True)
 
-        best = max(passes, key=lambda p: p.max_elevation)
+        best = max(passes, key=lambda p: (p.visible, p.max_elevation))
         jd_p = np.linspace(julian_date(best.rise), julian_date(best.set), 120)
         az, el, _ = observer.look_angles(sat.ecef(jd_p))
         sky = go.Figure(go.Scatterpolar(r=90 - el, theta=az, mode="lines",
@@ -164,7 +202,8 @@ with pass_tab:
                                       text=["lever"], marker=dict(color=ORANGE, size=10),
                                       textposition="top center", showlegend=False))
         sky.update_layout(
-            title=f"Meilleur passage : {best.max_elevation:.0f}° d'élévation, "
+            title=f"{'Meilleur passage visible' if best.visible else 'Meilleur passage'} : "
+                  f"{best.max_elevation:.0f}°, "
                   f"{local(best.rise, seconds=False)}",
             polar=dict(radialaxis=dict(range=[0, 90], tickvals=[0, 30, 60, 90],
                                        ticktext=["90°", "60°", "30°", "0°"]),
@@ -173,9 +212,9 @@ with pass_tab:
                                         ticktext=["N", "E", "S", "O"])),
             height=420, margin=dict(t=60, b=30, l=40, r=40), showlegend=False)
         right.plotly_chart(sky, use_container_width=True)
-        st.caption("Ciel vu par l'observateur : centre = zénith, bord = horizon. Un passage "
-                   "n'est visible à l'œil nu que si le satellite est éclairé par le Soleil "
-                   "pendant que l'observateur est dans l'obscurité (non calculé ici).")
+        st.caption("Ciel vu par l'observateur : centre = zénith, bord = horizon. ✨ = portion "
+                   "du passage où le satellite est éclairé par le Soleil (ombre de la Terre "
+                   "cylindrique) alors que le Soleil est à plus de 6° sous l'horizon.")
 
 # --- Transferts ---------------------------------------------------------------
 
@@ -237,3 +276,49 @@ with transfer_tab:
     st.caption(f"Depuis {site}, rejoindre une orbite équatoriale coûte {extra:.2f} km/s de plus "
                "qu'un tir depuis l'équateur. C'est pourquoi les lancements vers l'orbite "
                "géostationnaire partent de bases proches de l'équateur comme Kourou.")
+
+# --- Perturbation J2 ----------------------------------------------------------
+
+with j2_tab:
+    st.markdown(
+        "L'aplatissement de la Terre (coefficient **J2**) fait tourner le plan de l'orbite "
+        "autour de l'axe des pôles (**précession du nœud**, Ω̇) et l'ellipse dans son plan "
+        "(**rotation du périgée**, ω̇).")
+    c = st.columns(3)
+    j2_alt = c[0].number_input("Altitude [km]", 200.0, 10_000.0, 700.0, step=50.0, key="j2_alt")
+    j2_inc = c[1].slider("Inclinaison [°]", 0.0, 180.0, 98.0, 0.1, key="j2_inc")
+    a_j2 = R_EARTH + j2_alt
+    i_j2 = math.radians(j2_inc)
+    try:
+        i_ss = math.degrees(sun_synchronous_inclination(a_j2))
+        c[2].metric("Inclinaison héliosynchrone", f"{i_ss:.2f}°")
+    except ValueError:
+        i_ss = None
+        c[2].metric("Inclinaison héliosynchrone", "impossible", help="Orbite trop haute.")
+    m = st.columns(3)
+    m[0].metric("Précession du nœud Ω̇", f"{per_day_deg(raan_rate(a_j2, 0, i_j2)):+.3f} °/j")
+    m[1].metric("Rotation du périgée ω̇", f"{per_day_deg(argp_rate(a_j2, 0, i_j2)):+.3f} °/j")
+    tle_rate = per_day_deg(raan_rate(tle.semi_major_axis_km, tle.eccentricity,
+                                     math.radians(tle.inclination_deg)))
+    m[2].metric(f"Ω̇ de {tle.name} (TLE)", f"{tle_rate:+.2f} °/j")
+
+    incs = np.linspace(0, 180, 361)
+    fig_j2 = go.Figure()
+    for alt_k, dash in ((400, "solid"), (800, "dash"), (1_500, "dot")):
+        rates = [per_day_deg(raan_rate(R_EARTH + alt_k, 0, math.radians(x))) for x in incs]
+        fig_j2.add_trace(go.Scatter(x=incs, y=rates, name=f"{alt_k} km",
+                                    line=dict(color=BLUE, dash=dash)))
+    fig_j2.add_hline(y=360 / 365.2422, line=dict(color=ORANGE),
+                     annotation_text="héliosynchrone (+0,986 °/j)")
+    fig_j2.add_trace(go.Scatter(x=[j2_inc], y=[per_day_deg(raan_rate(a_j2, 0, i_j2))],
+                                mode="markers", marker=dict(size=11, color=ORANGE),
+                                name="votre orbite"))
+    fig_j2.update_layout(title="Précession du nœud selon l'inclinaison (orbite circulaire)",
+                         xaxis_title="Inclinaison [°]", yaxis_title="Ω̇ [°/jour]", height=430,
+                         margin=dict(t=50, b=40))
+    st.plotly_chart(fig_j2, use_container_width=True)
+    st.caption(f"Sous 90°, le nœud recule vers l'ouest ; au-delà (orbites rétrogrades), il "
+               f"avance vers l'est. À l'inclinaison critique ({CRITICAL_INCLINATION_DEG:.2f}°, "
+               "orbites Molniya), le périgée reste fixe. Les satellites d'observation comme "
+               "Landsat ou Sentinel-2 utilisent l'orbite héliosynchrone pour survoler chaque "
+               "lieu à la même heure solaire.")

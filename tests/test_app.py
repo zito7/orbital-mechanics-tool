@@ -34,3 +34,16 @@ def test_app_other_satellite_and_launch_site(offline):
     at.selectbox(key="site").select("Kourou").run()
     at.slider(key="min_el").set_value(30).run()
     assert not at.exception
+
+
+def test_app_visible_only_filter(offline):
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.toggle(key="only_visible").set_value(True).run()
+    assert not at.exception
+
+
+def test_app_j2_tab(offline):
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.number_input(key="j2_alt").set_value(7_000.0).run()  # > 5 975 km : pas héliosynchrone
+    assert not at.exception
+    assert any(m.value == "impossible" for m in at.metric)
