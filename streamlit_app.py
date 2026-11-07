@@ -74,7 +74,7 @@ st.markdown(
     "juste pour le plaisir de voir tourner des satellites. Choisis-en un, regarde où il "
     "passe en ce moment, et découvre quand tu pourras le voir filer au-dessus de ta tête. "
     "Si tu veux voir d'autres trucs cool, n'hésite pas à "
-    "[me contacter](https://github.com/zito7). À la prochaine!"
+    "[m'écrire](mailto:lenz-myshael-kenley.joseph@etud.polymtl.ca). À la prochaine!"
 )
 
 # --- Satellite ----------------------------------------------------------------
