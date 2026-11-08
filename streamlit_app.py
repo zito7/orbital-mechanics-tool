@@ -71,17 +71,41 @@ st.title("Outil de mécanique orbitale")
 st.markdown(
     "Salut toi! Un petit sourire, peut-être? Merci d'avoir cliqué. "
     "Moi, c'est Lenz. J'apprends le métier d'ingénieur, et j'ai bricolé ce simulateur "
-    "juste pour le plaisir de voir tourner des satellites. Choisis-en un, regarde où il "
-    "passe en ce moment, et découvre quand tu pourras le voir filer au-dessus de ta tête. "
+    "juste pour le plaisir de voir tourner des satellites. Choisis-en un juste en dessous, "
+    "regarde où il passe en ce moment, et découvre quand tu pourras le voir filer "
+    "au-dessus de ta tête. "
     "Si tu veux voir d'autres trucs cool, n'hésite pas à "
     "[m'écrire](mailto:lenz-myshael-kenley.joseph@etud.polymtl.ca). À la prochaine!"
 )
 
+# --- Graphiques ---------------------------------------------------------------
+# Retour d'une utilisatrice : le zoom de Plotly surprend, surtout sur téléphone où toucher
+# un graphique le déplace au lieu de faire défiler la page. Les graphiques où le zoom
+# n'apporte rien sont donc figés ; la carte et la vue 3D restent interactives, avec
+# une phrase qui explique comment s'en servir.
+STATIC = {"displayModeBar": False, "scrollZoom": False}
+INTERACTIVE = {"displaylogo": False, "scrollZoom": True,
+               "modeBarButtonsToRemove": ["select2d", "lasso2d", "toImage"]}
+
+
+def frozen(fig: go.Figure) -> go.Figure:
+    """Graphique non déplaçable : seul le survol (ou le toucher) affiche les valeurs."""
+    fig.update_layout(dragmode=False)
+    fig.update_xaxes(fixedrange=True)
+    fig.update_yaxes(fixedrange=True)
+    return fig
+
+
 # --- Satellite ----------------------------------------------------------------
 
-st.sidebar.header("Satellite")
-choice = st.sidebar.selectbox("Satellite", [*SATELLITES, "Autre (numéro NORAD)"])
-catnr = (st.sidebar.number_input("Numéro NORAD", 1, 999_999, 25544) if choice.startswith("Autre")
+# Le choix du satellite est dans la page et non dans la barre latérale : sur téléphone,
+# la barre latérale est repliée et personne ne trouvait l'option.
+pick, norad = st.columns([2, 1])
+choice = pick.selectbox("Quel satellite veux-tu suivre?",
+                        [*SATELLITES, "Autre (numéro NORAD)"], key="satellite",
+                        help="Le numéro NORAD identifie chaque objet en orbite. On le trouve "
+                             "sur celestrak.org ou n2yo.com.")
+catnr = (norad.number_input("Numéro NORAD", 1, 999_999, 25544) if choice.startswith("Autre")
          else SATELLITES[choice])
 
 now = datetime.now(UTC)
@@ -98,15 +122,18 @@ else:  # réseau indisponible, satellite inconnu...
 
 sat = Satellite(tle)
 age_days = (reference_time - tle.epoch).total_seconds() / 86_400
-st.sidebar.markdown(
-    f"**{tle.name}**, NORAD {tle.catalog_number}  \n"
-    f"Époque du TLE : {tle.epoch:%Y-%m-%d %H:%M} UTC ({age_days:.1f} j)  \n"
-    f"Inclinaison : {tle.inclination_deg:.2f}°, Période : {tle.period_minutes:.1f} min  \n"
-    f"Excentricité : {tle.eccentricity:.5f}  \n"
-    f"Source : {source}"
-)
+with st.expander(f"Fiche de {tle.name}"):
+    st.markdown(
+        f"Numéro NORAD : {tle.catalog_number}  \n"
+        f"Inclinaison : {tle.inclination_deg:.2f}°, un tour de la Terre en "
+        f"{tle.period_minutes:.1f} min  \n"
+        f"Excentricité : {tle.eccentricity:.5f}  \n"
+        f"Orbite mesurée le {tle.epoch:%Y-%m-%d à %H:%M} UTC ({age_days:.1f} j), "
+        f"source : {source}"
+    )
 if live and age_days > 7:
-    st.sidebar.warning("TLE de plus de 7 jours : la précision de SGP4 se dégrade.")
+    st.warning("L'orbite de ce satellite date de plus d'une semaine : sa position peut être "
+               "décalée de quelques dizaines de kilomètres.")
 
 track_tab, pass_tab, transfer_tab, j2_tab = st.tabs(
     ["Suivi en direct", "Passages", "Transferts orbitaux", "Perturbation J2"])
@@ -148,7 +175,10 @@ with track_tab:
                     oceancolor="#dfe9f5")
     fig.update_layout(height=520, margin=dict(l=0, r=0, t=10, b=0),
                       legend=dict(orientation="h", y=-0.05))
-    st.plotly_chart(fig, width="stretch")
+    fig.update_layout(dragmode="pan")
+    st.plotly_chart(fig, width="stretch", config=INTERACTIVE)
+    st.caption("Pour zoomer sur la carte, pince avec deux doigts (ou utilise la molette), "
+               "glisse pour te déplacer, et touche deux fois pour revenir à la vue complète.")
     st.caption(f"Position le {local(reference_time)} (heure de Montréal). "
                "Trace sur 1,5 orbite. Rafraîchir la page pour mettre à jour.")
 
@@ -174,7 +204,9 @@ with track_tab:
     view.update_layout(height=520, margin=dict(l=0, r=0, t=10, b=0),
                        scene=dict(xaxis=axis, yaxis=axis, zaxis=axis, aspectmode="cube"),
                        legend=dict(orientation="h", y=0))
-    st.plotly_chart(view, width="stretch")
+    st.plotly_chart(view, width="stretch", config=INTERACTIVE)
+    st.caption("Fais glisser pour tourner autour de la Terre, pince ou utilise la molette "
+               "pour zoomer.")
 
 # --- Passages -----------------------------------------------------------------
 
@@ -223,10 +255,10 @@ with pass_tab:
                                         tickvals=[0, 90, 180, 270],
                                         ticktext=["N", "E", "S", "O"])),
             height=420, margin=dict(t=60, b=30, l=40, r=40), showlegend=False)
-        right.plotly_chart(sky, width="stretch")
+        right.plotly_chart(frozen(sky), width="stretch", config=STATIC)
         st.caption("Le ciel vu par l'observateur : le centre est le zénith, le bord est "
                    "l'horizon. La colonne « visible » donne le moment où le satellite est au "
-                   "soleil alors que le Soleil est à plus de 6° sous l'horizon chez vous.")
+                   "soleil alors que le Soleil est à plus de 6° sous l'horizon chez toi.")
 
 # --- Transferts ---------------------------------------------------------------
 
@@ -274,7 +306,7 @@ with transfer_tab:
     orb.update_layout(title="Transfert de Hohmann (vue du pôle)", height=460,
                       xaxis=dict(scaleanchor="y", title="km"), yaxis=dict(title="km"),
                       margin=dict(t=50, b=30), legend=dict(orientation="h", y=-0.15))
-    left.plotly_chart(orb, width="stretch")
+    left.plotly_chart(frozen(orb), width="stretch", config=STATIC)
 
     costs = {s: hohmann_with_plane_change(r1, r2, math.radians(lat)).total_dv
              for s, lat in SITES.items()}
@@ -283,7 +315,7 @@ with transfer_tab:
                            text=[f"{v:.2f}" for v in costs.values()], textposition="outside"))
     bar.update_layout(title="Δv selon le pas de tir (orbite d'arrivée équatoriale)",
                       yaxis_title="Δv total [km/s]", height=460, margin=dict(t=50, b=30))
-    right.plotly_chart(bar, width="stretch")
+    right.plotly_chart(frozen(bar), width="stretch", config=STATIC)
     extra = costs[site] - costs["Équateur"]
     st.caption(f"Depuis {site}, rejoindre une orbite équatoriale coûte {extra:.2f} km/s de plus "
                "qu'un tir depuis l'équateur. Voilà pourquoi les lancements vers l'orbite "
@@ -328,7 +360,7 @@ with j2_tab:
     fig_j2.update_layout(title="Précession du nœud selon l'inclinaison (orbite circulaire)",
                          xaxis_title="Inclinaison [°]", yaxis_title="Ω̇ [°/jour]", height=430,
                          margin=dict(t=50, b=40))
-    st.plotly_chart(fig_j2, width="stretch")
+    st.plotly_chart(frozen(fig_j2), width="stretch", config=STATIC)
     st.caption(f"Sous 90°, le nœud recule vers l'ouest ; au-delà (orbites rétrogrades), il "
                f"avance vers l'est. À l'inclinaison critique ({CRITICAL_INCLINATION_DEG:.2f}°, "
                "orbites Molniya), le périgée reste fixe. Les satellites d'observation comme "

@@ -47,3 +47,12 @@ def test_app_j2_tab(offline):
     at.number_input(key="j2_alt").set_value(7_000.0).run()  # > 5 975 km : pas héliosynchrone
     assert not at.exception
     assert any(m.value == "impossible" for m in at.metric)
+
+
+def test_satellite_choice_is_in_the_main_page(offline):
+    """Retour d'utilisatrice : sur téléphone, la barre latérale est repliée et le choix du
+    satellite y était introuvable. Il doit être dans la page principale."""
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    assert len(at.sidebar.selectbox) == 0
+    at.selectbox(key="satellite").select("Hubble").run()
+    assert not at.exception

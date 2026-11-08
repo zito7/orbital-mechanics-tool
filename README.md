@@ -1,17 +1,17 @@
 # Outil de mécanique orbitale
 
 [![CI](https://github.com/zito7/orbital-mechanics-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/zito7/orbital-mechanics-tool/actions/workflows/ci.yml)
-[![Démo Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://orbital-mechanics-tool-5thqh2q8wqzzz3ajuciaem.streamlit.app/)
+[![Démo Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://lenzjoseph.streamlit.app/)
 
 Tout a commencé par une question simple : quand est-ce que je peux voir passer l'ISS au-dessus de Montréal? Pour y répondre, il faut télécharger son orbite, la propager, passer d'un repère à l'autre et calculer où elle se trouve dans le ciel. Une fois tout ça en place, j'ai ajouté les transferts d'orbite et l'effet de l'aplatissement de la Terre.
 
 C'est la suite de mon [simulateur de fusée](https://github.com/zito7/rocket-trajectory-sim) : après la montée, l'orbite.
 
-[Essayer la démo](https://orbital-mechanics-tool-5thqh2q8wqzzz3ajuciaem.streamlit.app/).
+[Essayer la démo](https://lenzjoseph.streamlit.app/).
 
 *English: an orbital mechanics toolkit in Python (live satellite tracking from CelesTrak TLEs, pass predictions over Montréal, Hohmann and bi-elliptic transfers, J2 perturbation), cross-checked against Skyfield.*
 
-[![Les passages de l'ISS au-dessus de Montréal](docs/passes.png)](https://orbital-mechanics-tool-5thqh2q8wqzzz3ajuciaem.streamlit.app/)
+[![Les passages de l'ISS au-dessus de Montréal](docs/passes.png)](https://lenzjoseph.streamlit.app/)
 
 ## L'essayer chez soi
 
