@@ -72,7 +72,7 @@ def test_new_tabs_render(offline):
     at = AppTest.from_file(APP, default_timeout=120).run()
     assert not at.exception
     labels = [m.label for m in at.metric]
-    assert "C3" in labels and "Perte d'altitude" in labels
+    assert "Énergie de départ (C3)" in labels and "Perte d'altitude" in labels
     assert any("calendrier" in b.label for b in at.get("download_button"))
     at.button_group(key="mars_window").set_value("2020 (Perseverance)").run()
     assert not at.exception

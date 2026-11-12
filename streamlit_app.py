@@ -103,6 +103,14 @@ MONTHS = {"fr": ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "ao�
                  "Dec")}
 
 
+def num(x: float, fmt: str = ".1f") -> str:
+    """Nombre avec la virgule décimale et l'espace des milliers en français."""
+    s = format(x, fmt)
+    if LANG == "fr":
+        s = s.replace(",", " ").replace(".", ",")
+    return s
+
+
 def when(t: datetime, tz: ZoneInfo, seconds: bool = False) -> str:
     """Date lisible dans le fuseau de l'observateur (indépendant de la locale du serveur)."""
     t = t.astimezone(tz)
@@ -135,12 +143,14 @@ def frozen(fig: go.Figure) -> go.Figure:
 top_left.title(tr("Outil de mécanique orbitale", "Orbital mechanics toolkit"))
 st.markdown('<div class="hero">' + tr(
     "Salut toi! Un petit sourire, peut-être? Merci d'avoir cliqué. Moi, c'est Lenz. "
-    "J'apprends le métier d'ingénieur, et j'ai bricolé ce simulateur juste pour le plaisir "
+    "J'apprends le métier d'ingénieur à Polytechnique Montréal, et j'ai bricolé ce simulateur "
+    "juste pour le plaisir "
     "de voir tourner des satellites. Choisis-en un juste en dessous, dis-moi où tu es, et "
     "découvre quand tu pourras le voir filer au-dessus de ta tête. Si tu veux voir d'autres "
     f'trucs cool, n\'hésite pas à <a href="mailto:{EMAIL}">m\'écrire</a>. À la prochaine!',
     "Hey there! Maybe a little smile? Thanks for stopping by. I'm Lenz, an engineering "
-    "student, and I built this simulator just for the fun of watching satellites go round. "
+    "student at Polytechnique Montréal, and I built this simulator just for the fun of "
+    "watching satellites go round. "
     "Pick one below, tell me where you are, and find out when you can watch it fly over "
     f'your head. Want to see more cool stuff? Feel free to <a href="mailto:{EMAIL}">drop me '
     "a line</a>. See you!") + "</div>", unsafe_allow_html=True)
@@ -282,13 +292,14 @@ def live_view() -> None:
     la, lo, al = (float(x[0]) for x in sat.subpoint(jd_now))
     speed = float(np.linalg.norm(sat.teme(jd_now)[1]))
     c = st.columns(4)
-    c[0].metric("Latitude", f"{la:.2f}°")
-    c[1].metric("Longitude", f"{lo:.2f}°")
-    c[2].metric("Altitude", f"{al:.0f} km")
-    c[3].metric(tr("Vitesse", "Speed"), f"{speed:.2f} km/s",
-                help=tr(f"Soit {speed * 3600:,.0f} km/h : Montréal-Paris en 12 minutes.",
-                        f"That's {speed * 3600:,.0f} km/h: Montréal to Paris in 12 minutes.")
-                .replace(",", " "))
+    c[0].metric("Latitude", num(la, ".2f") + "°")
+    c[1].metric("Longitude", num(lo, ".2f") + "°")
+    c[2].metric("Altitude", num(al, ",.0f") + " km")
+    c[3].metric(tr("Vitesse", "Speed"), num(speed, ".2f") + " km/s",
+                help=tr(f"Soit {num(speed * 3600, ',.0f')} km/h : Montréal-Paris en "
+                        "12 minutes.",
+                        f"That's {num(speed * 3600, ',.0f')} km/h: Montréal to Paris in 12 "
+                        "minutes."))
 
     past = jd <= jd_now
     lon_plot = lon.copy()
@@ -311,11 +322,11 @@ def live_view() -> None:
     fig.update_layout(height=500, margin=dict(l=0, r=0, t=10, b=0), dragmode="pan",
                       legend=dict(orientation="h", y=-0.05))
     st.plotly_chart(fig, width="stretch", config=INTERACTIVE)
-    st.caption(tr(f"Position au {when(t_now, tz, seconds=True)}. "
+    st.caption(tr(f"Position calculée pour le {when(t_now, tz, seconds=True)}. "
                   + ("Elle se met à jour toute seule toutes les 10 secondes. " if live else "")
                   + "Pour zoomer, pince avec deux doigts (ou la molette), glisse pour te "
                   "déplacer, touche deux fois pour revenir.",
-                  f"Position at {when(t_now, tz, seconds=True)}. "
+                  f"Position as of {when(t_now, tz, seconds=True)}. "
                   + ("It refreshes by itself every 10 seconds. " if live else "")
                   + "Pinch (or scroll) to zoom, drag to move, double-tap to reset."))
 
@@ -440,11 +451,11 @@ with tabs[2]:
     st.markdown(tr(
         "Il y a plus de 10 000 satellites actifs et des dizaines de milliers de débris. Les "
         "opérateurs surveillent en permanence les rapprochements dangereux. Choisis un "
-        "deuxième objet : je cherche les moments où il passera le plus près de "
-        f"**{tle.name}**.",
+        "deuxième objet, et je cherche les moments où il passera le plus près de "
+        f"{tle.name}.",
         "There are over 10,000 active satellites and tens of thousands of debris pieces. "
         "Operators watch for dangerous close approaches all the time. Pick a second object: "
-        f"I'll find when it comes closest to **{tle.name}**."))
+        f"I'll find when it comes closest to {tle.name}."))
     c = st.columns([2, 1, 1])
     others = [s for s in SATELLITES if SATELLITES[s] != tle.catalog_number] + [OTHER_SAT]
     other = c[0].selectbox(tr("Deuxième objet", "Second object"), others, key="other_sat",
@@ -463,11 +474,11 @@ with tabs[2]:
         if approaches:
             a0 = approaches[0]
             m = st.columns(3)
-            m[0].metric(tr("Plus proche distance", "Closest distance"),
-                        f"{a0.distance_km:,.0f} km".replace(",", " "))
+            m[0].metric(tr("Distance minimale", "Closest distance"),
+                        num(a0.distance_km, ",.0f") + " km")
             m[1].metric(tr("Quand", "When"), when(a0.time, tz))
-            m[2].metric(tr("Vitesse l'un par rapport à l'autre", "Relative speed"),
-                        f"{a0.relative_speed_km_s:.1f} km/s")
+            m[2].metric(tr("Vitesse relative", "Relative speed"),
+                        num(a0.relative_speed_km_s) + " km/s")
             jd = julian_date(reference_time) + np.arange(0, days * 86_400, 60) / 86_400
             d = separation(sat, sat_b, jd)
             fig = go.Figure(go.Scatter(x=[to_datetime(x).astimezone(tz) for x in jd], y=d,
@@ -507,13 +518,18 @@ def mars_grid(start: datetime):
 
 with tabs[3]:
     st.markdown(tr(
-        "La Terre et Mars ne s'alignent bien qu'une fois tous les 26 mois. Pour chaque date de "
-        "départ et chaque durée de voyage, je résous le **problème de Lambert** : quelle orbite "
-        "relie la Terre au départ et Mars à l'arrivée? Les zones sombres demandent le moins "
-        "d'énergie : c'est la fenêtre de lancement.",
-        "Earth and Mars only line up well once every 26 months. For each launch date and each "
-        "trip duration, I solve **Lambert's problem**: which orbit links Earth at departure "
-        "to Mars at arrival? Dark areas need the least energy: that's the launch window."))
+        "On ne part pas pour Mars quand on veut : la Terre et Mars ne sont bien placées "
+        "qu'une fois tous les 26 mois environ. Chaque point du graphique est un voyage "
+        "possible, avec la date de départ en bas et la durée du trajet à gauche. Pour chacun, "
+        "je calcule la trajectoire qui relie la Terre au départ et Mars à l'arrivée (c'est le "
+        "problème de Lambert). Plus la couleur est foncée, moins le voyage demande d'énergie, "
+        "et le X orange marque le meilleur choix.",
+        "You can't leave for Mars whenever you like: Earth and Mars only line up well about "
+        "once every 26 months. Each point on the chart is a possible trip, with the launch "
+        "date along the bottom and the trip length on the side. For each one, I work out the "
+        "path linking Earth at launch to Mars at arrival (that's Lambert's problem). The "
+        "darker the colour, the less energy the trip takes, and the orange X marks the best "
+        "pick."))
     win = st.segmented_control(tr("Fenêtre", "Window"), list(WINDOWS), default="2026",
                                key="mars_window") or "2026"
     with st.spinner(tr("Calcul de quelques milliers de trajectoires...",
@@ -526,11 +542,14 @@ with tabs[3]:
                 f"{best_dep.day} {MONTHS[LANG][best_dep.month - 1]} {best_dep.year}")
     m[1].metric(tr("Durée du voyage", "Trip duration"),
                 f"{tof[i]:.0f} " + tr("jours", "days"))
-    m[2].metric("C3", f"{c3[i, j]:.1f} km²/s²",
-                help=tr("L'énergie que la fusée doit donner à la sonde, au-delà de ce qu'il "
-                        "faut pour échapper à la Terre.",
-                        "The energy the rocket must give the probe beyond escaping Earth."))
-    m[3].metric(tr("Arrivée sur Mars", "Arrival speed at Mars"), f"{vinf[i, j]:.1f} km/s")
+    m[2].metric(tr("Énergie de départ (C3)", "Launch energy (C3)"), num(c3[i, j]) + " km²/s²",
+                help=tr("L'énergie que la fusée doit donner à la sonde, en plus de ce qu'il "
+                        "faut pour échapper à la Terre. Plus c'est bas, plus la fusée peut être "
+                        "petite.",
+                        "The energy the rocket must give the probe on top of escaping Earth. "
+                        "The lower it is, the smaller the rocket can be."))
+    m[3].metric(tr("Vitesse en arrivant à Mars", "Arrival speed at Mars"),
+                num(vinf[i, j]) + " km/s")
     dates = [to_datetime(x).date() for x in dep]
     fig = go.Figure(go.Contour(
         x=dates, y=tof, z=np.clip(c3, 0, 60), colorscale="Blues_r",
@@ -545,12 +564,15 @@ with tabs[3]:
                       height=520, showlegend=False, margin=dict(t=50, b=40))
     st.plotly_chart(frozen(fig), width="stretch", config=STATIC)
     st.caption(tr(
-        "Pour vérifier mon calcul, choisis 2020 : le minimum tombe à la mi-juillet. Hope est "
-        "partie le 19 juillet 2020, Tianwen-1 le 23 et Perseverance le 30. Les orbites des "
-        "planètes viennent des éléments moyens publiés par le JPL.",
-        "To check my maths, pick 2020: the minimum lands in mid-July. Hope launched on July "
-        "19, 2020, Tianwen-1 on the 23rd and Perseverance on the 30th. Planet orbits come from "
-        "JPL's published mean elements."))
+        "Comment savoir si ce calcul tient la route? Choisis 2020. Le graphique indique que le "
+        "meilleur moment pour partir était à la mi-juillet. C'est justement ce qu'ont fait les "
+        "trois missions lancées vers Mars cette année-là : Hope, des Émirats arabes unis, le "
+        "19 juillet 2020, Tianwen-1, de la Chine, le 23 juillet, et Perseverance, de la NASA, "
+        "le 30 juillet.",
+        "How do you know these numbers hold up? Pick 2020. The chart says the best time to "
+        "leave was mid-July. That's exactly when the three missions to Mars launched that "
+        "year: the UAE's Hope on July 19, 2020, China's Tianwen-1 on July 23, and NASA's "
+        "Perseverance on July 30."))
 
 # --- Orbite qui baisse -------------------------------------------------------------
 
@@ -568,15 +590,16 @@ with tabs[4]:
     m[0].metric(tr("Perte d'altitude", "Altitude loss"),
                 f"{-rate:.0f} m/" + tr("jour", "day") if rate < 0 else tr("stable", "steady"))
     m[1].metric(tr("Par mois", "Per month"),
-                f"{-rate * 30 / 1000:.1f} km" if rate < 0 else "-")
+                num(-rate * 30 / 1000) + " km" if rate < 0 else "-")
     t_days, alt = project_altitude(tle, days=15 * 365)
     if rate < 0 and alt[-1] <= REENTRY_ALTITUDE_KM:
         years = t_days[-1] / 365.25
-        m[2].metric(tr("Rentrée sans manœuvre", "Re-entry without boost"),
-                    tr(f"dans ~{years:.1f} ans", f"in ~{years:.1f} years"))
+        m[2].metric(tr("Retour dans l'atmosphère", "Back into the atmosphere"),
+                    tr(f"dans environ {num(years, '.0f')} an{'s' if years >= 1.5 else ''}",
+                       f"in about {years:.0f} year{'s' if years >= 1.5 else ''}"))
     else:
-        m[2].metric(tr("Rentrée sans manœuvre", "Re-entry without boost"),
-                    tr("plus de 15 ans", "over 15 years"))
+        m[2].metric(tr("Retour dans l'atmosphère", "Back into the atmosphere"),
+                    tr("pas avant 15 ans", "not within 15 years"))
     fig = go.Figure(go.Scatter(x=[reference_time + timedelta(days=float(d)) for d in t_days],
                                y=alt, line=dict(color=BLUE, width=3)))
     fig.add_hline(y=REENTRY_ALTITUDE_KM, line=dict(color=ORANGE, dash="dot"),
@@ -585,15 +608,19 @@ with tabs[4]:
                                f"{tle.name} if nobody boosted its orbit"),
                       yaxis_title="Altitude [km]", height=420, margin=dict(t=50, b=30))
     st.plotly_chart(frozen(fig), width="stretch", config=STATIC)
+    is_iss = tle.catalog_number == 25544
     st.caption(tr(
-        "La densité de la haute atmosphère varie d'un facteur 5 à 10 avec l'activité du "
-        "Soleil. Le modèle est calibré sur la chute mesurée aujourd'hui, puis prolongé : c'est "
-        "un ordre de grandeur, pas une prévision. L'ISS, elle, rallume ses moteurs (ou ceux "
-        "d'un cargo amarré) plusieurs fois par année pour remonter.",
-        "Upper-atmosphere density changes 5 to 10 fold with solar activity. The model is "
-        "calibrated on today's measured decay, then extended: it's a ballpark, not a forecast. "
-        "The ISS fires its engines (or a docked cargo ship's) several times a year to climb "
-        "back up."))
+        "Attention, c'est une estimation. La densité de l'air à cette altitude change beaucoup "
+        "avec l'activité du Soleil, parfois d'un facteur 5 à 10. J'ai donc réglé le modèle pour "
+        "qu'il reproduise la chute mesurée aujourd'hui, puis je l'ai prolongé dans le temps : "
+        "ça donne un ordre de grandeur, pas une date."
+        + (" L'ISS, elle, rallume ses moteurs plusieurs fois par année pour remonter."
+           if is_iss else ""),
+        "Keep in mind this is an estimate. Air density at this height swings a lot with the "
+        "Sun's activity, sometimes 5 to 10 fold. So I tuned the model to match today's "
+        "measured drop, then extended it: it gives a ballpark, not a date."
+        + (" The ISS fires its engines several times a year to climb back up." if is_iss
+           else "")))
 
 # --- Manœuvres et J2 ----------------------------------------------------------------
 
@@ -710,5 +737,21 @@ with tabs[5]:
                   "over each place at the same solar time."))
 
 st.divider()
-st.caption(tr("Fait avec soin par Lenz, à Montréal. Les orbites viennent de CelesTrak.",
-              "Made with care by Lenz in Montréal. Orbits come from CelesTrak."))
+st.caption(tr(
+    "Fait par Lenz, à Polytechnique Montréal. D'où viennent les données : les orbites des "
+    "satellites sont les TLE publiés par [CelesTrak](https://celestrak.org), tirés des "
+    "observations de la U.S. Space Force (avec [tle.ivanstanojevic.me]"
+    "(https://tle.ivanstanojevic.me) et [wheretheiss.at](https://wheretheiss.at) en secours). "
+    "Je les propage avec la bibliothèque [sgp4](https://pypi.org/project/sgp4/). Les positions "
+    "de la Terre et de Mars viennent des éléments orbitaux moyens du "
+    "[JPL de la NASA](https://ssd.jpl.nasa.gov/planets/approx_pos.html), et la densité de "
+    "l'air en altitude, des tables du manuel de David Vallado. Le reste, je l'ai codé "
+    "moi-même. Le code est ouvert, et les corrections sont bienvenues.",
+    "Made by Lenz at Polytechnique Montréal. Where the data comes from: satellite orbits are "
+    "TLEs published by [CelesTrak](https://celestrak.org), based on U.S. Space Force tracking "
+    "(with [tle.ivanstanojevic.me](https://tle.ivanstanojevic.me) and "
+    "[wheretheiss.at](https://wheretheiss.at) as backups). I propagate them with the "
+    "[sgp4](https://pypi.org/project/sgp4/) library. Earth and Mars positions come from "
+    "[NASA JPL](https://ssd.jpl.nasa.gov/planets/approx_pos.html)'s mean orbital elements, "
+    "and air density at altitude from the tables in David Vallado's textbook. The rest I "
+    "coded myself. The code is open, and corrections are welcome."))
