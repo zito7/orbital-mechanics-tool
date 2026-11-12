@@ -40,13 +40,20 @@ print(f"{t.total_dv:.3f} km/s en {t.time_of_flight / 3600:.2f} h")   # 3.893 km/
 
 ## Ce que fait l'application
 
-Le premier onglet suit un satellite en direct, l'ISS, Hubble, Tiangong ou n'importe quel numéro NORAD : sa position, sa trace au sol et son orbite en 3D. Le deuxième liste ses prochains passages au-dessus de Montréal, ou d'ailleurs, et dit lesquels on peut voir à l'œil nu. Le troisième compare des transferts d'orbite. Le dernier montre comment l'aplatissement de la Terre fait tourner les orbites.
+On choisit un satellite (l'ISS, Hubble, Tiangong ou n'importe quel numéro NORAD) et l'endroit où on se trouve : une ville de la liste, sa position actuelle ou des coordonnées. Tout s'affiche ensuite à l'heure locale, en français ou en anglais.
+
+- **En direct** : la position du satellite, qui se met à jour toute seule toutes les 10 secondes, sa trace au sol et son orbite en 3D.
+- **Passages** : quand le satellite passera au-dessus de toi, et surtout où regarder, en mots simples. Par exemple : « Il apparaîtra vers l'ouest. Il montera à mi-hauteur dans le ciel, vers le nord, puis disparaîtra vers le nord-est. » Un bouton ajoute les passages à ton calendrier, avec un rappel 5 minutes avant.
+- **Rapprochements** : à quel moment deux satellites passeront le plus près l'un de l'autre, et à quelle distance.
+- **Vers Mars** : le diagramme des fenêtres de lancement Terre-Mars, pour 2026, 2028 et 2031.
+- **Orbite qui baisse** : de combien le satellite descend chaque jour, et quand il retomberait si personne ne le remontait.
+- **Manœuvres et J2** : les transferts d'orbite et l'effet de l'aplatissement de la Terre.
 
 ![Les transferts orbitaux](docs/transfers.png)
 
 ## Ce que j'ai écrit moi-même, et ce que j'emprunte
 
-Pour propager les TLE, j'utilise la bibliothèque `sgp4`. Un TLE n'est précis qu'avec le modèle qui a servi à le produire, donc le réécrire n'aurait eu aucun intérêt. Tout le reste est fait à la main : les éléments orbitaux, l'équation de Kepler, les manœuvres, les changements de repère et la recherche des passages. Je m'en suis servi pour vraiment comprendre ces calculs, pas seulement pour appeler une fonction.
+Pour propager les TLE, j'utilise la bibliothèque `sgp4`. Un TLE n'est précis qu'avec le modèle qui a servi à le produire, donc le réécrire n'aurait eu aucun intérêt. Tout le reste est fait à la main : les éléments orbitaux, l'équation de Kepler, les manœuvres, les changements de repère, la recherche des passages, le problème de Lambert, les rapprochements et la chute des orbites. Je m'en suis servi pour vraiment comprendre ces calculs, pas seulement pour appeler une fonction.
 
 ## Comment ça marche
 
@@ -65,6 +72,26 @@ Un résultat m'a frappé. Un tir plein est depuis Montréal donne une orbite inc
 SGP4 donne la position du satellite dans un repère qui ne tourne pas avec la Terre. Je la fais tourner du temps sidéral de Greenwich pour passer dans le repère terrestre, puis je calcule la latitude, la longitude et l'altitude, ou bien l'azimut et l'élévation vus depuis Montréal. Pour trouver les passages, j'échantillonne toutes les 20 secondes, puis j'affine le lever et le coucher à un dixième de seconde près.
 
 Un passage est visible à l'œil nu quand deux conditions sont réunies en même temps : le satellite est au soleil, et il fait nuit chez l'observateur. Il me fallait donc la position du Soleil (un algorithme simplifié de l'*Astronomical Almanac*) et l'ombre de la Terre, que je modélise par un cylindre.
+
+### Dire où regarder
+
+Un tableau d'azimuts ne parle à personne. Je traduis donc chaque passage en consignes : la direction en mots (nord-ouest plutôt que 315°), la hauteur avec un repère concret (un poing tendu à bout de bras couvre environ 10° du ciel), et ce qu'il faut chercher (un point brillant qui avance sans clignoter, alors qu'un avion clignote). Les passages s'exportent en fichier `.ics`, que tous les calendriers savent lire.
+
+### Vers Mars
+
+La Terre et Mars ne s'alignent bien qu'une fois tous les 26 mois. Pour chaque date de départ et chaque durée de voyage, je résous le problème de Lambert : quelle orbite autour du Soleil relie la Terre au départ et Mars à l'arrivée? J'utilise la méthode des variables universelles décrite par Curtis. Les positions des planètes viennent des éléments orbitaux moyens publiés par le JPL. Le résultat est le diagramme « porkchop », où les zones sombres demandent le moins d'énergie.
+
+![Le diagramme des fenêtres de lancement vers Mars](docs/mars.png)
+
+### Les rapprochements
+
+Pour deux satellites, je calcule leur distance toutes les 30 secondes sur plusieurs jours, puis j'affine chaque minimum au centième de seconde. C'est la première étape de ce que font les opérateurs pour éviter les collisions. Ils y ajoutent ensuite l'incertitude sur les positions pour estimer une probabilité de collision.
+
+### L'orbite qui baisse
+
+Même à 400 km, il reste un peu d'air, et l'ISS descend de quelques dizaines de mètres par jour. La mesure vient du TLE lui-même, qui contient la vitesse à laquelle l'orbite raccourcit. Pour la projeter dans le temps, j'utilise une atmosphère exponentielle par tranches (la table de Vallado), calibrée sur cette mesure. La densité de la haute atmosphère varie beaucoup avec l'activité du Soleil, donc c'est un ordre de grandeur, pas une prévision.
+
+![La chute de l'ISS si personne ne la remontait](docs/decay.png)
 
 ### L'aplatissement de la Terre
 
@@ -88,7 +115,11 @@ Les autres vérifications :
 - le transfert de Hohmann vers l'orbite géostationnaire donne bien 3,89 km/s en 5,3 h, et le bi-elliptique ne devient avantageux qu'au-delà du rapport de rayons classique de 11,94 ;
 - pour l'ISS, la dérive du plan de l'orbite que mesure SGP4 (-4,987° par jour) colle à ma formule (-4,985° par jour) ;
 - je retrouve à 0,03° près l'inclinaison de Landsat 8 et de Sentinel-2, deux satellites héliosynchrones ;
-- la position du Soleil tombe juste à l'équinoxe et au solstice de 2024.
+- la position du Soleil tombe juste à l'équinoxe et au solstice de 2024 ;
+- mon solveur de Lambert retrouve au dix-millième près l'exemple 5.2 du manuel de Curtis, et sa solution, propagée par Kepler, arrive bien au point visé ;
+- la fenêtre vers Mars de 2020 tombe à la mi-juillet : Hope est partie le 19 juillet 2020, Tianwen-1 le 23 et Perseverance le 30 ;
+- la chute de l'ISS lue dans le TLE (-15,9 m par jour) concorde à 16 % près avec celle qu'on mesure en propageant SGP4 (-18,9 m par jour), deux estimations indépendantes ;
+- les rapprochements trouvés concordent au centième de kilomètre avec une recherche seconde par seconde.
 
 ## Limites
 
@@ -98,7 +129,9 @@ Pour la visibilité, l'ombre est un cylindre, sans pénombre ni réfraction, et 
 
 L'application va chercher les TLE chez CelesTrak, puis chez deux sources de secours si CelesTrak ne répond pas. Si aucune ne répond, elle affiche un TLE de 2018 et le signale. Les captures de ce README ont été faites dans ce mode.
 
-Pour la suite, j'aimerais résoudre le problème de Lambert et tracer des diagrammes de fenêtres de lancement vers Mars.
+Les rapprochements reposent sur des TLE précis à environ un kilomètre : ils servent à repérer les situations à surveiller, pas à estimer un vrai risque de collision. Pour Mars, je ne compte que l'énergie de départ et d'arrivée, sans l'attraction de la Terre et de Mars pendant le voyage.
+
+Pour la suite, j'aimerais estimer la brillance des satellites, et ajouter les lancements Starlink, qu'on voit défiler en file indienne.
 
 ## Organisation du code
 
@@ -111,6 +144,11 @@ src/orbit_tool/
   tracking.py       # SGP4, trace au sol, passages
   sun.py            # Soleil et ombre de la Terre
   perturbations.py  # effet J2
+  describe.py       # passages traduits en consignes simples
+  ics.py            # export vers les calendriers
+  conjunction.py    # rapprochements entre deux satellites
+  lambert.py        # problème de Lambert, fenêtres vers Mars
+  decay.py          # chute de l'orbite par la traînée
   data/             # un vrai TLE de l'ISS pour les tests
 streamlit_app.py
 tests/

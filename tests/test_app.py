@@ -56,3 +56,25 @@ def test_satellite_choice_is_in_the_main_page(offline):
     assert len(at.sidebar.selectbox) == 0
     at.selectbox(key="satellite").select("Hubble").run()
     assert not at.exception
+
+
+def test_language_switch_keeps_selections(offline):
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.selectbox(key="city").select("__custom__").run()
+    at.number_input(key="lat").set_value(48.85).run()
+    at.button_group(key="lang").set_value("EN").run()
+    assert not at.exception
+    assert at.selectbox(key="city").value == "__custom__"
+    assert at.title[0].value == "Orbital mechanics toolkit"
+
+
+def test_new_tabs_render(offline):
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert not at.exception
+    labels = [m.label for m in at.metric]
+    assert "C3" in labels and "Perte d'altitude" in labels
+    assert any("calendrier" in b.label for b in at.get("download_button"))
+    at.button_group(key="mars_window").set_value("2020 (Perseverance)").run()
+    assert not at.exception
+    best = next(m for m in at.metric if m.label == "Meilleur départ")
+    assert "juil." in best.value and "2020" in best.value

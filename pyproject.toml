@@ -12,7 +12,7 @@ license = "MIT"
 dependencies = ["numpy>=1.26", "scipy>=1.11", "sgp4>=2.22"]
 
 [project.optional-dependencies]
-app = ["streamlit>=1.50", "plotly>=5.20", "pandas>=2.0"]
+app = ["streamlit>=1.50", "plotly>=5.20", "pandas>=2.0", "streamlit-js-eval>=0.1.7"]
 dev = ["pytest>=8", "ruff>=0.6", "skyfield>=1.48", "orbital-mechanics-tool[app]"]
 
 [tool.setuptools.packages.find]
