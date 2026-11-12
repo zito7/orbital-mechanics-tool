@@ -746,7 +746,7 @@ st.caption(tr(
     "de la Terre et de Mars viennent des éléments orbitaux moyens du "
     "[JPL de la NASA](https://ssd.jpl.nasa.gov/planets/approx_pos.html), et la densité de "
     "l'air en altitude, des tables du manuel de David Vallado. Le reste, je l'ai codé "
-    "moi-même. Le code est ouvert, et les corrections sont bienvenues.",
+    "moi-même.",
     "Made by Lenz at Polytechnique Montréal. Where the data comes from: satellite orbits are "
     "TLEs published by [CelesTrak](https://celestrak.org), based on U.S. Space Force tracking "
     "(with [tle.ivanstanojevic.me](https://tle.ivanstanojevic.me) and "
@@ -754,4 +754,4 @@ st.caption(tr(
     "[sgp4](https://pypi.org/project/sgp4/) library. Earth and Mars positions come from "
     "[NASA JPL](https://ssd.jpl.nasa.gov/planets/approx_pos.html)'s mean orbital elements, "
     "and air density at altitude from the tables in David Vallado's textbook. The rest I "
-    "coded myself. The code is open, and corrections are welcome."))
+    "coded myself."))
