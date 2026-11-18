@@ -179,6 +179,20 @@ LABELS = {MY_POSITION: ("Ma position", "My location"),
           "equator": ("Équateur", "Equator")}
 
 
+def keyed(base: str) -> str:
+    """Identifiant de widget propre à chaque langue, avec la sélection reprise de l'autre.
+
+    Streamlit garde l'affichage des options d'une liste tant que son identifiant ne change
+    pas : sans ça, « Autres coordonnées » restait en français après le passage à l'anglais.
+    """
+    key = base if LANG == "fr" else f"{base}_en"
+    other = f"{base}_en" if LANG == "fr" else base
+    switched = st.session_state.get("_last_lang", LANG) != LANG
+    if other in st.session_state and (switched or key not in st.session_state):
+        st.session_state[key] = st.session_state[other]
+    return key
+
+
 def label(option: str) -> str:
     return tr(*LABELS[option]) if option in LABELS else option
 
@@ -186,13 +200,13 @@ c_sat, c_city = st.columns(2)
 # Le choix du satellite est dans la page et non dans la barre latérale : sur téléphone,
 # la barre latérale est repliée et personne ne trouvait l'option.
 choice = c_sat.selectbox(tr("Quel satellite veux-tu suivre?", "Which satellite?"),
-                         [*SATELLITES, OTHER_SAT], key="satellite", format_func=label,
+                         [*SATELLITES, OTHER_SAT], key=keyed("satellite"), format_func=label,
                          help=tr("Le numéro NORAD identifie chaque objet en orbite. On le "
                                  "trouve sur celestrak.org ou n2yo.com.",
                                  "The NORAD number identifies every object in orbit. Look it "
                                  "up on celestrak.org or n2yo.com."))
 city = c_city.selectbox(tr("Où es-tu?", "Where are you?"),
-                        [*CITIES, MY_POSITION, CUSTOM], key="city", format_func=label)
+                        [*CITIES, MY_POSITION, CUSTOM], key=keyed("city"), format_func=label)
 
 catnr = (c_sat.number_input("NORAD", 1, 999_999, 25544) if choice == OTHER_SAT
          else SATELLITES[choice])
@@ -276,6 +290,7 @@ if live and age_days > 7:
                   "This satellite's orbit is more than a week old: its position may be off "
                   "by a few tens of kilometres."))
 
+st.session_state["_last_lang"] = LANG
 tabs = st.tabs([tr("En direct", "Live"), tr("Passages", "Passes"),
                 tr("Rapprochements", "Close approaches"), tr("Vers Mars", "To Mars"),
                 tr("Orbite qui baisse", "Orbital decay"), tr("Manœuvres et J2", "Maneuvers & J2")])
@@ -458,7 +473,7 @@ with tabs[2]:
         f"I'll find when it comes closest to {tle.name}."))
     c = st.columns([2, 1, 1])
     others = [s for s in SATELLITES if SATELLITES[s] != tle.catalog_number] + [OTHER_SAT]
-    other = c[0].selectbox(tr("Deuxième objet", "Second object"), others, key="other_sat",
+    other = c[0].selectbox(tr("Deuxième objet", "Second object"), others, key=keyed("other_sat"),
                            format_func=label)
     other_nr = (c[1].number_input("NORAD", 1, 999_999, 20580, key="other_nr")
                 if other == OTHER_SAT else SATELLITES[other])
@@ -636,7 +651,7 @@ with tabs[5]:
                            500_000.0, R_GEO - R_EARTH, step=100.0,
                            help=tr("35 786 km = orbite géostationnaire",
                                    "35,786 km = geostationary orbit"))
-    site = c[2].selectbox(tr("Pas de tir", "Launch site"), list(SITES), index=3, key="site",
+    site = c[2].selectbox(tr("Pas de tir", "Launch site"), list(SITES), index=3, key=keyed("site"),
                           format_func=label,
                           help=tr("Un tir plein est donne une inclinaison égale à la latitude ; "
                                   "l'orbite d'arrivée est équatoriale.",

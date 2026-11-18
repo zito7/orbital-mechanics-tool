@@ -64,8 +64,11 @@ def test_language_switch_keeps_selections(offline):
     at.number_input(key="lat").set_value(48.85).run()
     at.button_group(key="lang").set_value("EN").run()
     assert not at.exception
-    assert at.selectbox(key="city").value == "__custom__"
     assert at.title[0].value == "Orbital mechanics toolkit"
+    assert at.selectbox(key="city_en").value == "__custom__"
+    assert at.selectbox(key="city_en").format_func("__custom__") == "Other coordinates"
+    at.button_group(key="lang").set_value("FR").run()
+    assert at.selectbox(key="city").value == "__custom__"
 
 
 def test_new_tabs_render(offline):
