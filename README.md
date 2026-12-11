@@ -5,7 +5,7 @@
 
 Tout a commencé par une question simple : quand est-ce que je peux voir passer l'ISS au-dessus de Montréal? Pour y répondre, il faut télécharger son orbite, la propager, passer d'un repère à l'autre et calculer où elle se trouve dans le ciel. Une fois tout ça en place, j'ai ajouté les transferts d'orbite et l'effet de l'aplatissement de la Terre.
 
-C'est la suite de mon [simulateur de fusée](https://github.com/zito7/rocket-trajectory-sim) : après la montée, l'orbite.
+C'est le grand frère de mon [jumeau numérique de fusée](https://github.com/zito7/rocket-digital-twin) : la fusée monte, ici on reste là-haut.
 
 [Essayer la démo](https://lenzjoseph.streamlit.app/).
 
