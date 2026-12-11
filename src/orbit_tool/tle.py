@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 import urllib.request
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -124,6 +125,11 @@ def parse_response(text: str) -> TLE:
 
 
 def _download(url: str, timeout: float) -> str:
+    if sys.platform == "emscripten":
+        # Dans le navigateur (stlite / Pyodide), pas de sockets : on passe par le XHR du navigateur.
+        # CelesTrak et les sources de secours envoient Access-Control-Allow-Origin: *, donc ça passe.
+        from pyodide.http import open_url
+        return open_url(url).read()
     req = urllib.request.Request(url, headers={"User-Agent": "orbital-mechanics-tool",
                                                "Accept": "application/json, text/plain"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:

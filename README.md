@@ -1,17 +1,19 @@
 # Outil de mécanique orbitale
 
 [![CI](https://github.com/zito7/orbital-mechanics-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/zito7/orbital-mechanics-tool/actions/workflows/ci.yml)
-[![Démo Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://lenzjoseph.streamlit.app/)
+[![Démo Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://zito7.github.io/orbital-mechanics-tool/)
+
+**▶ Démo : [zito7.github.io/orbital-mechanics-tool](https://zito7.github.io/orbital-mechanics-tool/)**, qui tourne entièrement dans ton navigateur : Python en WebAssembly via [stlite](https://github.com/whitphx/stlite), TLE téléchargés en direct depuis CelesTrak par ton propre navigateur. Pas de serveur, donc l'ISS ne s'endort jamais (elle, en tout cas).
 
 Tout a commencé par une question simple : quand est-ce que je peux voir passer l'ISS au-dessus de Montréal? Pour y répondre, il faut télécharger son orbite, la propager, passer d'un repère à l'autre et calculer où elle se trouve dans le ciel. Une fois tout ça en place, j'ai ajouté les transferts d'orbite et l'effet de l'aplatissement de la Terre.
 
 C'est le grand frère de mon [jumeau numérique de fusée](https://github.com/zito7/rocket-digital-twin) : la fusée monte, ici on reste là-haut.
 
-[Essayer la démo](https://lenzjoseph.streamlit.app/).
+[Essayer la démo](https://zito7.github.io/orbital-mechanics-tool/).
 
 *English: an orbital mechanics toolkit in Python (live satellite tracking from CelesTrak TLEs, pass predictions over Montréal, Hohmann and bi-elliptic transfers, J2 perturbation), cross-checked against Skyfield.*
 
-[![Les passages de l'ISS au-dessus de Montréal](docs/passes.png)](https://lenzjoseph.streamlit.app/)
+[![Les passages de l'ISS au-dessus de Montréal](docs/passes.png)](https://zito7.github.io/orbital-mechanics-tool/)
 
 ## L'essayer chez soi
 
